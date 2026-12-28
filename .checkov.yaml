@@ -1,0 +1,8 @@
+# These exceptions are specific to the remote-state bootstrap design.
+# Public network access is retained for GitHub-hosted runners; blob data access
+# still requires Entra ID and shared-key authorization is disabled.
+# Use a self-hosted runner and private endpoint before removing these exceptions.
+skip-check:
+  - CKV_AZURE_59
+  - CKV2_AZURE_33
+  - CKV_AZURE_33
