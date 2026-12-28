@@ -32,6 +32,7 @@ This is a subscription-scoped Azure landing-zone foundation. It is not represent
 
 ## Governance and operations
 
+- A custom Azure Policy definition and resource-group assignment audit indexed resources missing the Environment tag. The definition is created at subscription scope, so deployment needs permission to write policy definitions at subscription scope and assign the policy at the resource-group scope. The policy is audit-only and does not block deployments.
 - Resource tags are applied consistently to supported resources.
 - Log Analytics Workspace is deployed centrally with configurable retention.
 - Terraform state must use a remote backend with locking before team or production use.
@@ -39,7 +40,7 @@ This is a subscription-scoped Azure landing-zone foundation. It is not represent
 
 ## Production follow-ups
 
-1. Add Azure Policy assignments at the appropriate management-group or subscription scope.
+1. Expand Azure Policy initiatives and management-group governance.
 2. Add diagnostic settings for Key Vault, firewall, and network resources.
 3. Add Private DNS Resolver or approved DNS forwarding for hybrid name resolution.
 4. Add route and firewall policy tests.
