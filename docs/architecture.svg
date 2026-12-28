@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1050" viewBox="0 0 1600 1050" role="img" aria-labelledby="title desc">
+<title id="title">Terraform Azure Landing Zone architecture</title>
+<desc id="desc">GitHub Actions runs Terraform validation and Checkov, then uses OIDC for an optional deployment to Azure. Azure contains remote state storage, a hub virtual network, development and production spokes, Key Vault private endpoint and DNS, Log Analytics, governance policy, and optional Azure Firewall.</desc>
+<defs>
+  <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0b1220"/><stop offset="1" stop-color="#17243a"/></linearGradient>
+  <linearGradient id="azure" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#123d66"/><stop offset="1" stop-color="#102b49"/></linearGradient>
+  <linearGradient id="github" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#252f40"/><stop offset="1" stop-color="#1a2230"/></linearGradient>
+  <filter id="shadow" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="8" stdDeviation="10" flood-color="#000" flood-opacity=".25"/></filter>
+  <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0 0 L10 5 L0 10Z" fill="#66c5ff"/></marker>
+  <style>
+    text{font-family:Inter,Segoe UI,Arial,sans-serif;fill:#edf5ff}
+    .muted{fill:#a9bdd2}.small{font-size:17px}.tiny{font-size:14px}.label{font-size:20px;font-weight:700;letter-spacing:.4px}
+    .card{stroke:#52677e;stroke-width:2;filter:url(#shadow)}.node{fill:#1d344d;stroke:#4d7596;stroke-width:1.5}
+    .nodeTitle{font-size:19px;font-weight:700}.nodeSub{font-size:15px;fill:#b8cadb}
+    .line{stroke:#66c5ff;stroke-width:3;fill:none;marker-end:url(#arrow)}.dash{stroke-dasharray:9 8}
+  </style>
+</defs>
+<rect width="1600" height="1050" fill="url(#bg)"/>
+<text x="70" y="76" font-size="38" font-weight="800">Terraform Azure Landing Zone</text>
+<text x="72" y="112" class="muted" font-size="20">Portfolio architecture • Infrastructure as Code • Secure deployment pattern</text>
+<rect x="70" y="150" width="1460" height="190" rx="22" fill="url(#github)" class="card"/>
+<text x="105" y="190" class="label">GITHUB REPOSITORY &amp; CI/CD</text>
+<rect x="105" y="215" width="285" height="88" rx="13" class="node"/>
+<text x="130" y="250" class="nodeTitle">Terraform source</text><text x="130" y="278" class="nodeSub">Modules • variables • tfvars</text>
+<rect x="445" y="215" width="315" height="88" rx="13" class="node"/>
+<text x="470" y="250" class="nodeTitle">GitHub Actions CI</text><text x="470" y="278" class="nodeSub">fmt • init • validate • Checkov</text>
+<rect x="815" y="215" width="300" height="88" rx="13" class="node"/>
+<text x="840" y="250" class="nodeTitle">OIDC federation</text><text x="840" y="278" class="nodeSub">Short-lived Entra ID token</text>
+<rect x="1170" y="215" width="315" height="88" rx="13" class="node"/>
+<text x="1195" y="250" class="nodeTitle">Protected deployment</text><text x="1195" y="278" class="nodeSub">Manual plan • approved apply</text>
+<path d="M390 259 H438 M760 259 H808 M1115 259 H1163" class="line"/>
+<rect x="70" y="385" width="1460" height="595" rx="24" fill="url(#azure)" stroke="#3987c7" stroke-width="2" class="card"/>
+<text x="105" y="430" font-size="27" font-weight="800">MICROSOFT AZURE SUBSCRIPTION</text>
+<text x="105" y="462" class="muted small">Illustrative target architecture. Deployment requires an Azure subscription and configured identity/permissions.</text>
+<rect x="105" y="500" width="300" height="130" rx="15" class="node"/>
+<text x="130" y="540" class="nodeTitle">Remote Terraform state</text><text x="130" y="570" class="nodeSub">Azure Blob Storage</text><text x="130" y="595" class="nodeSub">Entra auth • versioning • locking</text>
+<rect x="105" y="665" width="300" height="130" rx="15" class="node"/>
+<text x="130" y="705" class="nodeTitle">Governance &amp; monitoring</text><text x="130" y="735" class="nodeSub">Azure Policy: Environment tag audit</text><text x="130" y="760" class="nodeSub">Log Analytics Workspace</text>
+<rect x="465" y="500" width="1000" height="430" rx="20" fill="#11283f" stroke="#6aa4ce" stroke-width="2"/>
+<text x="500" y="540" font-size="23" font-weight="800">HUB-AND-SPOKE NETWORK</text>
+<rect x="500" y="570" width="390" height="315" rx="16" fill="#183c5b" stroke="#7db5dc" stroke-width="2"/>
+<text x="530" y="610" font-size="22" font-weight="800">HUB VNET</text><text x="530" y="638" class="nodeSub">10.0.0.0/16</text>
+<rect x="530" y="670" width="330" height="65" rx="10" class="node"/>
+<text x="550" y="710" class="nodeTitle">Shared services subnet</text>
+<rect x="530" y="755" width="330" height="65" rx="10" class="node"/>
+<text x="550" y="795" class="nodeTitle">Private endpoint subnet</text>
+<rect x="920" y="570" width="245" height="140" rx="15" class="node"/>
+<text x="945" y="610" class="nodeTitle">DEV spoke VNet</text><text x="945" y="640" class="nodeSub">10.10.0.0/16</text><text x="945" y="670" class="nodeSub">App subnet + NSG</text>
+<rect x="1200" y="570" width="235" height="140" rx="15" class="node"/>
+<text x="1225" y="610" class="nodeTitle">PROD spoke VNet</text><text x="1225" y="640" class="nodeSub">10.20.0.0/16</text><text x="1225" y="670" class="nodeSub">App subnet + NSG</text>
+<rect x="920" y="755" width="245" height="105" rx="13" class="node"/>
+<text x="945" y="795" class="nodeTitle">Key Vault</text><text x="945" y="825" class="nodeSub">Public access disabled</text>
+<rect x="1200" y="755" width="235" height="105" rx="13" class="node"/>
+<text x="1225" y="795" class="nodeTitle">Private DNS</text><text x="1225" y="825" class="nodeSub">Linked to all VNets</text>
+<path d="M890 650 H912 M1165 640 H1192" class="line"/>
+<path d="M860 790 H912" class="line"/>
+<path d="M1040 710 V745" class="line"/>
+<path d="M1320 710 V745" class="line"/>
+<path d="M405 565 H455" class="line"/>
+<path d="M405 730 H455" class="line"/>
+<rect x="500" y="895" width="935" height="1" fill="#456985"/>
+<text x="510" y="915" class="tiny muted">Optional Azure Firewall Standard and spoke route tables are disabled by default to control cost.</text>
+<path d="M965 340 V375 H255 V492" class="line dash"/>
+<text x="610" y="370" class="tiny muted">OIDC-authenticated access to state and deployment resources</text>
+<text x="70" y="1020" class="tiny muted">Design reference • Not evidence of a live Azure deployment • See README for setup, permissions and security notes</text>
+</svg>
