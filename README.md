@@ -1,11 +1,32 @@
+<!-- Portfolio showcase: project positioning, verified CI, and interview-ready highlights. -->
+
 # Terraform Azure Landing Zone
 
-A portfolio-grade Azure landing-zone foundation built with Terraform. It demonstrates hub-and-spoke networking, private service access, centralized monitoring, security controls, governance, remote state, and an OIDC-based deployment path.
+[![Terraform CI](https://github.com/amitkrjha1996/terraform-azure-landing-zone/actions/workflows/terraform-ci.yml/badge.svg?branch=main)](https://github.com/amitkrjha1996/terraform-azure-landing-zone/actions/workflows/terraform-ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![Terraform](https://img.shields.io/badge/IaC-Terraform-7B42BC?logo=terraform&logoColor=white)](https://www.terraform.io/)
+[![Cloud](https://img.shields.io/badge/Cloud-Microsoft%20Azure-0078D4?logo=microsoftazure&logoColor=white)](https://azure.microsoft.com/)
 
-> **No Azure subscription is required for GitHub Actions formatting, initialization, validation, or static security checks. Actual state bootstrap and infrastructure deployment require an Azure subscription and appropriate permissions.**
+**A secure, modular Azure landing-zone foundation built with Terraform.** This portfolio project demonstrates hub-and-spoke networking, private service access, centralized monitoring, governance, remote state, and GitHub Actions deployment design using workload identity federation (OIDC).
+
+> **Current status:** Terraform formatting, initialization, validation, and Checkov security scanning run without Azure credentials. The latest verified CI run completed successfully with **121 passed, 0 failed, and 2 skipped**. No Azure resources have been deployed. State bootstrap and infrastructure deployment require an Azure subscription and appropriate permissions.
+
+## Project at a glance
+
+| Area | Implementation |
+| --- | --- |
+| Infrastructure as Code | Terraform with reusable networking, security, monitoring, and governance modules |
+| Network design | Hub-and-spoke VNets, peering, dedicated subnets, NSGs, optional firewall routing |
+| Private access | Key Vault private endpoint and private DNS integration |
+| Security | Azure RBAC, disabled Key Vault public access, network ACL deny, soft delete and purge protection |
+| Governance | Custom Azure Policy audit for missing Environment tags |
+| State management | Azure Blob remote state, Entra ID authentication, state locking, versioning and soft-delete retention |
+| CI/CD | GitHub Actions, Terraform validation, Checkov, manual plan/apply workflow, OIDC |
+| Cost awareness | Firewall disabled by default; CI does not provision billable Azure resources |
 
 ## Architecture
 
+```mermaid
 ```mermaid
 flowchart TB
   GH[GitHub Actions<br/>fmt · validate · Checkov]
@@ -39,6 +60,18 @@ flowchart TB
   GH --> OIDC
 ```
 
+```
+
+## What this project demonstrates
+
+- Translating cloud landing-zone concepts into repeatable Terraform configuration.
+- Separating shared hub services from development and production spokes.
+- Restricting access to Key Vault through private networking and Azure RBAC.
+- Applying baseline governance through Azure Policy.
+- Separating state-storage bootstrap from the main infrastructure deployment.
+- Designing GitHub Actions authentication with OIDC instead of long-lived client secrets.
+- Running infrastructure quality and security checks without requiring a cloud subscription.
+
 ## Features
 
 - Hub, development, and production virtual networks with hub-to-spoke peering.
@@ -53,8 +86,10 @@ flowchart TB
 - Manual GitHub Actions deployment workflow using OIDC, with a protected production environment for apply.
 - CI checks for Terraform formatting, initialization, validation, and Checkov scanning. CI does not need Azure credentials.
 
+
 ## Repository layout
 
+```text
 ```text
 .
 ├── .github/workflows/
@@ -76,6 +111,8 @@ flowchart TB
 └── outputs.tf
 ```
 
+```
+
 ## Validate without Azure credentials
 
 ```bash
@@ -85,6 +122,9 @@ terraform validate
 ```
 
 The GitHub CI workflow runs these checks and Checkov. It does not authenticate to Azure, create a plan, or apply infrastructure.
+
+
+**Latest verified security scan:** 121 passed, 0 failed, 2 skipped. [View the GitHub Actions run](https://github.com/amitkrjha1996/terraform-azure-landing-zone/actions/runs/52213246363).
 
 ## Configure remote state and OIDC deployment
 
@@ -156,6 +196,7 @@ terraform init -backend-config=backend.hcl -migrate-state
 
 The local backend file is ignored by Git. Do not commit state, plan files, backend credentials, or secret values. The GitHub workflow passes backend settings from repository variables and uses OIDC; it does not read `backend.hcl`.
 
+
 ## Deploying the landing zone
 
 After state and OIDC are configured, use the GitHub Actions workflow **Terraform Azure Deployment (OIDC)**. The manual workflow supports plan and apply. Apply runs in the protected `production` environment.
@@ -169,6 +210,7 @@ terraform apply tfplan
 
 Review firewall settings and estimated costs before applying. Azure Firewall Standard is disabled by default and incurs ongoing charges when enabled. Its policy has no broad allow rules by default.
 
+
 ## Security and operational notes
 
 - Key Vault public network access is disabled. Clients need private connectivity, DNS resolution, and appropriate data-plane RBAC.
@@ -179,12 +221,20 @@ Review firewall settings and estimated costs before applying. Azure Firewall Sta
 - Never commit credentials, Terraform state, plan files, or secret values.
 - Review Terraform plans, Azure service availability, regional support, and cost before applying.
 
-## Roadmap
 
-1. Subscription-scoped network, private access, and monitoring foundation.
-2. Optional Azure Firewall egress and route tables.
-3. Remote state bootstrap and GitHub Actions OIDC deployment workflow.
-4. Expand Azure Policy initiatives, diagnostics, and operational dashboards.
+## Skills demonstrated
+
+- **Azure:** Virtual Networks, Network Security Groups, Key Vault, Private Endpoint, Private DNS, Log Analytics, Azure Policy, Azure Storage, RBAC.
+- **Infrastructure as Code:** Terraform modules, variables, outputs, remote backend, state bootstrap, environment-specific variables.
+- **DevSecOps:** GitHub Actions, Checkov, Terraform validation, OIDC workload identity federation, protected deployment environments.
+- **Cloud security:** Network isolation, least-privilege access, secretless CI authentication, state protection, cost-aware defaults.
+
+## Next improvements
+
+- Add diagnostic settings and centralized operational dashboards.
+- Expand Azure Policy into reusable initiatives and additional compliance controls.
+- Add a private state-storage endpoint with a self-hosted runner and private network connectivity.
+- Add optional VPN/ExpressRoute and custom DNS resolver patterns.
 
 ## License
 
