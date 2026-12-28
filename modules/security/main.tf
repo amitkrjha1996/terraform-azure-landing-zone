@@ -18,6 +18,12 @@ resource "azurerm_key_vault" "this" {
   public_network_access_enabled = false
   tags                          = var.tags
 
+  network_acls {
+    bypass         = "None"
+    default_action = "Deny"
+    ip_rules       = []
+  }
+
   lifecycle {
     prevent_destroy = true
   }
