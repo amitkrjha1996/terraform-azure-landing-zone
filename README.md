@@ -98,7 +98,7 @@ To enable centralized egress, set `enable_azure_firewall = true` in the selected
 - Key Vault data access additionally requires appropriate Azure RBAC roles.
 - Hub-and-spoke peering is not transitive. Centralized inspection requires the optional firewall, forwarded-traffic support, and correct route design.
 - The firewall is disabled by default. Enabling it creates billable resources and routes all spoke default traffic to it.
-- The baseline does not include a VPN/ExpressRoute gateway, custom DNS resolver, Azure Policy assignments, diagnostic settings, or a full management-group hierarchy.
+- The tag policy is audit-only. Its custom policy definition is created at subscription scope, so deployment requires permission to write policy definitions at that scope as well as assign the policy at the resource-group scope.\n- The baseline does not include a VPN/ExpressRoute gateway, custom DNS resolver, diagnostic settings, or a full management-group hierarchy.
 - Never commit credentials, Terraform state, plan files, or secret values.
 - Review Terraform plans, Azure service availability, regional support, and cost before applying.
 
@@ -106,7 +106,7 @@ To enable centralized egress, set `enable_azure_firewall = true` in the selected
 
 1. Subscription-scoped network, private access, and monitoring foundation.
 2. Optional Azure Firewall egress and route tables.
-3. Azure Policy and management-group governance.
+3. Expand Azure Policy initiatives and management-group governance.
 4. Diagnostic settings and operational dashboards.
 5. Remote state with Azure Storage and GitHub OIDC deployment.
 6. Automated policy tests and runbooks.
