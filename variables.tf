@@ -62,6 +62,12 @@ variable "log_retention_days" {
   }
 }
 
+variable "enable_azure_firewall" {
+  description = "Deploy Azure Firewall Standard and default routes through it. Adds ongoing Azure cost."
+  type        = bool
+  default     = false
+}
+
 variable "common_tags" {
   description = "Additional tags applied to all supported resources."
   type        = map(string)
