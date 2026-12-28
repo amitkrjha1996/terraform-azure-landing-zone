@@ -130,6 +130,61 @@ The GitHub CI workflow runs these checks and Checkov. It does not authenticate t
 
 **Latest verified security scan:** 121 passed, 0 failed, 2 skipped. [View the GitHub Actions run](https://github.com/amitkrjha1996/terraform-azure-landing-zone/actions/runs/52213246363).
 
+## Project demonstration
+
+### 1. Run the checks locally
+
+Prerequisites: Terraform CLI and (optionally) Checkov.
+
+```bash
+# Check formatting
+terraform fmt -recursive -check -diff
+
+# Initialize providers without configuring or contacting an Azure backend
+terraform init -backend=false -input=false
+
+# Validate the root Terraform configuration
+terraform validate -no-color
+
+# Run the static security scan used by CI
+checkov -d . --framework terraform --config-file .checkov.yaml
+```
+
+The validation workflow intentionally uses `-backend=false`. It checks the Terraform configuration without Azure credentials, a remote state account, or an Azure subscription. The workflow does not create a plan or deploy resources.
+
+### 2. Inspect the verified GitHub Actions run
+
+[**Open the latest verified CI run**](https://github.com/amitkrjha1996/terraform-azure-landing-zone/actions/runs/52213246363)
+
+Verified result for that run:
+
+| Job | Result |
+| --- | --- |
+| Format and validate | Passed |
+| Terraform format | Passed |
+| Terraform init (`-backend=false`) | Passed |
+| Terraform validate | Passed |
+| Static security scan (Checkov) | Passed |
+| Checkov findings | 121 passed, 0 failed, 2 skipped |
+
+Open the run and select each job to inspect its individual steps and logs. The scan configuration and documented exceptions are in [`.checkov.yaml`](.checkov.yaml).
+
+### 3. Walk through the repository
+
+For a short technical walkthrough, follow this order:
+
+1. Start with the [architecture diagram](docs/architecture.svg) and explain the hub-and-spoke network.
+2. Open [`modules/networking`](modules/networking), [`modules/security`](modules/security), [`modules/monitoring`](modules/monitoring), and [`modules/governance`](modules/governance) to show separation of responsibilities.
+3. Review [`terraform-ci.yml`](.github/workflows/terraform-ci.yml) to show credential-free validation and security scanning.
+4. Review [`terraform-deploy.yml`](.github/workflows/terraform-deploy.yml) and the OIDC setup below to explain the intended protected deployment process.
+5. Explain the operational trade-offs: private Key Vault access, state protection, optional firewall cost, and why deployment is not claimed as complete.
+
+### 4. Understand what is and is not demonstrated
+
+- **Demonstrated and verified:** Terraform formatting, initialization, validation, Checkov scanning, repository structure, and the documented deployment workflow design.
+- **Designed but not live-tested:** Azure remote-state bootstrap, GitHub OIDC federation, Azure role assignments, plan and apply.
+- **Not deployed:** No Azure resources have been created by this project. An Azure subscription and appropriate permissions are required to test the deployment path.
+
 ## Configure remote state and OIDC deployment
 
 This is a ready-to-configure deployment path. It is not active until an Azure subscription, state storage, federated credentials, GitHub secrets/variables, and role assignments are configured.
