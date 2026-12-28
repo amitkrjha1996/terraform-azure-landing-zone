@@ -1,15 +1,17 @@
 # Terraform Azure Landing Zone
 
-A portfolio-grade Azure landing-zone foundation built with Terraform. It demonstrates hub-and-spoke networking, private service access, centralized monitoring, security controls, and optional centralized egress.
+A portfolio-grade Azure landing-zone foundation built with Terraform. It demonstrates hub-and-spoke networking, private service access, centralized monitoring, security controls, governance, remote state, and an OIDC-based deployment path.
 
-> **No Azure subscription is required for GitHub Actions formatting, initialization, validation, or static security checks. Actual provisioning requires an Azure subscription and appropriate permissions.**
+> **No Azure subscription is required for GitHub Actions formatting, initialization, validation, or static security checks. Actual state bootstrap and infrastructure deployment require an Azure subscription and appropriate permissions.**
 
 ## Architecture
 
 ```mermaid
 flowchart TB
   GH[GitHub Actions<br/>fmt · validate · Checkov]
+  OIDC[GitHub Actions OIDC]
   subgraph Azure["Azure subscription"]
+    State[Dedicated state storage<br/>Blob versioning · Entra auth]
     RG[Landing Zone Resource Group]
     subgraph Hub["Hub VNet · 10.0.0.0/16"]
       SH[Shared services subnet]
@@ -23,45 +25,50 @@ flowchart TB
       PA[Application subnet]
     end
     KV[Key Vault<br/>Public access disabled]
-    DNS[Private DNS<br/>privatelink.vaultcore.azure.net]
+    DNS[Private DNS]
     LAW[Log Analytics]
     Hub <-->|Peering| Dev
     Hub <-->|Peering| Prod
     PE --> KV
-    DNS -. linked to all VNets .-> Hub
-    DNS -.-> Dev
-    DNS -.-> Prod
-    FW -. optional default routes .-> DA
-    FW -. optional default routes .-> PA
+    FW -. optional routes .-> DA
+    FW -. optional routes .-> PA
     RG --> LAW
+    OIDC --> State
+    OIDC --> RG
   end
-  GH -. validation only .-> RG
+  GH --> OIDC
 ```
 
 ## Features
 
-- Hub, development, and production virtual networks.
-- Bidirectional hub-to-spoke VNet peering with forwarded traffic enabled for the optional inspection path.
+- Hub, development, and production virtual networks with hub-to-spoke peering.
 - Dedicated subnets and Network Security Groups.
 - Key Vault with Azure RBAC authorization, explicit deny network ACLs, soft delete, purge protection, and public network access disabled.
 - Key Vault private endpoint and private DNS zone linked to all three VNets.
 - Central Log Analytics Workspace.
 - Optional Azure Firewall Standard with spoke default routes. Disabled by default to avoid accidental cost.
 - Custom Azure Policy definition and resource-group assignment to audit resources missing the Environment tag.
-- Consistent tags and environment configuration.
-- GitHub Actions checks for Terraform formatting, initialization, validation, and Checkov scanning.
+- Separate Terraform state bootstrap stack using Azure Blob versioning and soft-delete retention.
+- Azure Storage remote backend with Entra ID/OIDC authentication and state locking.
+- Manual GitHub Actions deployment workflow using OIDC, with a protected production environment for apply.
+- CI checks for Terraform formatting, initialization, validation, and Checkov scanning. CI does not need Azure credentials.
 
 ## Repository layout
 
 ```text
 .
-├── .github/workflows/terraform-ci.yml
+├── .github/workflows/
+│   ├── terraform-ci.yml
+│   └── terraform-deploy.yml
 ├── architecture/architecture.md
+├── bootstrap/state/           # One-time state storage bootstrap
 ├── environments/dev.tfvars
 ├── modules/
+│   ├── governance/
 │   ├── monitoring/
 │   ├── networking/
 │   └── security/
+├── backend.hcl.example
 ├── versions.tf
 ├── providers.tf
 ├── variables.tf
@@ -77,29 +84,98 @@ terraform init -backend=false
 terraform validate
 ```
 
-CI does not run a plan or apply and does not require Azure secrets.
+The GitHub CI workflow runs these checks and Checkov. It does not authenticate to Azure, create a plan, or apply infrastructure.
 
-## Deploy to an Azure subscription
+## Configure remote state and OIDC deployment
 
-Review the firewall setting and estimated costs first. The example uses local Terraform state for a simple sandbox only. Configure a remote backend with locking before collaboration or production.
+This is a ready-to-configure deployment path. It is not active until an Azure subscription, state storage, federated credentials, GitHub secrets/variables, and role assignments are configured.
+
+### 1. Bootstrap the state storage account once
+
+The bootstrap stack uses local state because it creates the storage account that will hold the main landing-zone state. Run it from a trusted workstation with Azure CLI login and permissions to create the resource group and storage resources:
 
 ```bash
-az login
-az account set --subscription "<subscription-id>"
+cd bootstrap/state
 terraform init
-terraform plan -var-file="environments/dev.tfvars" -out=tfplan
+terraform apply \
+  -var="subscription_id=<subscription-id>" \
+  -var="storage_account_name=<globally-unique-lowercase-name>"
+```
+
+Record the output values. Keep the bootstrap state secure and back it up. Do not delete the state storage account while the landing-zone state is stored in it.
+
+The storage account enforces HTTPS, TLS 1.2, private container access, disabled shared-key authorization, blob versioning, and 14-day blob/container soft-delete retention. Its public endpoint is enabled so GitHub-hosted runners can reach it; access is authenticated through Microsoft Entra ID. For private-only storage networking, use a self-hosted runner with private connectivity and configure the storage firewall accordingly.
+
+### 2. Assign the GitHub deployment identity access
+
+Create an Entra application or user-assigned managed identity for GitHub Actions and configure federated identity credentials. Do not create a client secret.
+
+Create two federated credentials for this repository, both using issuer `https://token.actions.githubusercontent.com` and audience `api://AzureADTokenExchange`:
+
+| GitHub environment | Federated subject |
+| --- | --- |
+| `plan` | `repo:amitkrjha1996/terraform-azure-landing-zone:environment:plan` |
+| `production` | `repo:amitkrjha1996/terraform-azure-landing-zone:environment:production` |
+
+The deployment identity needs:
+- **Storage Blob Data Contributor** on the state storage account.
+- **Contributor** on the landing-zone resource group.
+- **Resource Policy Contributor** at subscription scope for the subscription-scoped custom policy definition and assignment. Review whether your organization's policy permissions model requires a narrower custom role.
+
+The state bootstrap itself is a one-time privileged operation. Do not grant the GitHub identity broad subscription Owner access.
+
+### 3. Configure GitHub repository settings
+
+Create GitHub Environments named `plan` and `production`. Keep `plan` unprotected. Configure required reviewers on `production` so an apply requires approval.
+
+Add these repository secrets:
+
+| Secret | Value |
+| --- | --- |
+| `AZURE_CLIENT_ID` | Entra application/client ID |
+| `AZURE_TENANT_ID` | Microsoft Entra tenant ID |
+| `AZURE_SUBSCRIPTION_ID` | Target subscription ID |
+
+Add these repository variables:
+
+| Variable | Value |
+| --- | --- |
+| `TF_STATE_RESOURCE_GROUP` | State resource group name |
+| `TF_STATE_STORAGE_ACCOUNT` | State storage account name |
+| `TF_STATE_CONTAINER` | State blob container name |
+
+The workflow is restricted to manual runs from `main`. Choose `plan` first. Choose `apply` only after reviewing the plan and approving the protected `production` environment. The apply workflow creates a fresh plan immediately before applying it.
+
+### 4. Local backend migration (optional)
+
+For a local workstation, copy `backend.hcl.example` to `backend.hcl`, replace the storage values, then run:
+
+```bash
+terraform init -backend-config=backend.hcl -migrate-state
+```
+
+The local backend file is ignored by Git. Do not commit state, plan files, backend credentials, or secret values. The GitHub workflow passes backend settings from repository variables and uses OIDC; it does not read `backend.hcl`.
+
+## Deploying the landing zone
+
+After state and OIDC are configured, use the GitHub Actions workflow **Terraform Azure Deployment (OIDC)**. The manual workflow supports plan and apply. Apply runs in the protected `production` environment.
+
+For a local deployment, configure the backend first and then run:
+
+```bash
+terraform plan -var-file="environments/dev.tfvars" -var="subscription_id=<subscription-id>" -out=tfplan
 terraform apply tfplan
 ```
 
-To enable centralized egress, set `enable_azure_firewall = true` in the selected tfvars file. Azure Firewall Standard and its public IP incur ongoing charges. The firewall policy has no broad allow rules by default; add and review required application/network rules before expecting outbound connectivity.
+Review firewall settings and estimated costs before applying. Azure Firewall Standard is disabled by default and incurs ongoing charges when enabled. Its policy has no broad allow rules by default.
 
 ## Security and operational notes
 
-- Key Vault public network access is disabled. Only clients with private network connectivity and correct DNS resolution can reach its data plane.
-- Key Vault data access additionally requires appropriate Azure RBAC roles.
-- Hub-and-spoke peering is not transitive. Centralized inspection requires the optional firewall, forwarded-traffic support, and correct route design.
-- The firewall is disabled by default. Enabling it creates billable resources and routes all spoke default traffic to it.
-- The tag policy is audit-only. Its custom policy definition is created at subscription scope, so deployment requires permission to write policy definitions at that scope as well as assign the policy at the resource-group scope.\n- The baseline does not include a VPN/ExpressRoute gateway, custom DNS resolver, diagnostic settings, or a full management-group hierarchy.
+- Key Vault public network access is disabled. Clients need private connectivity, DNS resolution, and appropriate data-plane RBAC.
+- Hub-and-spoke peering is not transitive. Centralized inspection requires the optional firewall and correct routes/rules.
+- The tag policy is audit-only. Its definition is created at subscription scope.
+- State storage has a public endpoint for GitHub-hosted runner compatibility. It disables shared-key authorization and requires Entra ID data-plane access. A self-hosted private runner is the recommended next step for a private storage endpoint.
+- The baseline does not include VPN/ExpressRoute, custom DNS resolver, diagnostic settings, or a full management-group hierarchy.
 - Never commit credentials, Terraform state, plan files, or secret values.
 - Review Terraform plans, Azure service availability, regional support, and cost before applying.
 
@@ -107,10 +183,8 @@ To enable centralized egress, set `enable_azure_firewall = true` in the selected
 
 1. Subscription-scoped network, private access, and monitoring foundation.
 2. Optional Azure Firewall egress and route tables.
-3. Expand Azure Policy initiatives and management-group governance.
-4. Diagnostic settings and operational dashboards.
-5. Remote state with Azure Storage and GitHub OIDC deployment.
-6. Automated policy tests and runbooks.
+3. Remote state bootstrap and GitHub Actions OIDC deployment workflow.
+4. Expand Azure Policy initiatives, diagnostics, and operational dashboards.
 
 ## License
 
