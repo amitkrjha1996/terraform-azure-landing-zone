@@ -1,47 +1,54 @@
 # Terraform Azure Landing Zone
 
-A portfolio-grade, modular Azure landing zone demonstrating secure infrastructure foundations with Terraform. The first milestone focuses on a subscription-scoped foundation that can be validated in GitHub Actions without Azure credentials.
+A portfolio-grade Azure landing-zone foundation built with Terraform. It demonstrates hub-and-spoke networking, private service access, centralized monitoring, security controls, and optional centralized egress.
 
-> **Deployment status:** CI and static validation are designed to run without an Azure subscription. Creating Azure resources requires an active Azure subscription and appropriate RBAC permissions.
+> **No Azure subscription is required for GitHub Actions formatting, initialization, validation, or static security checks. Actual provisioning requires an Azure subscription and appropriate permissions.**
 
 ## Architecture
 
 ```mermaid
 flowchart TB
-  GH[GitHub Actions<br/>fmt · validate · security scan]
+  GH[GitHub Actions<br/>fmt · validate · Checkov]
   subgraph Azure["Azure subscription"]
     RG[Landing Zone Resource Group]
-    subgraph Hub["Hub virtual network"]
-      HSN[Shared services subnet]
+    subgraph Hub["Hub VNet · 10.0.0.0/16"]
+      SH[Shared services subnet]
+      PE[Private endpoint subnet]
+      FW[Azure Firewall subnet<br/>optional]
     end
-    subgraph Dev["Development spoke"]
-      DSN[Application subnet]
+    subgraph Dev["Development VNet · 10.10.0.0/16"]
+      DA[Application subnet]
     end
-    subgraph Prod["Production spoke"]
-      PSN[Application subnet]
+    subgraph Prod["Production VNet · 10.20.0.0/16"]
+      PA[Application subnet]
     end
-    LAW[Log Analytics Workspace]
-    KV[Key Vault<br/>RBAC authorization]
-    Hub <-->|VNet peering| Dev
-    Hub <-->|VNet peering| Prod
-    RG --> Hub
-    RG --> Dev
-    RG --> Prod
+    KV[Key Vault<br/>Public access disabled]
+    DNS[Private DNS<br/>privatelink.vaultcore.azure.net]
+    LAW[Log Analytics]
+    Hub <-->|Peering| Dev
+    Hub <-->|Peering| Prod
+    PE --> KV
+    DNS -. linked to all VNets .-> Hub
+    DNS -.-> Dev
+    DNS -.-> Prod
+    FW -. optional default routes .-> DA
+    FW -. optional default routes .-> PA
     RG --> LAW
-    RG --> KV
   end
   GH -. validation only .-> RG
 ```
 
-## Included in this foundation
+## Features
 
-- Separate hub, development, and production virtual networks.
-- Bidirectional hub-to-spoke VNet peering.
+- Hub, development, and production virtual networks.
+- Bidirectional hub-to-spoke VNet peering with forwarded traffic enabled for the optional inspection path.
 - Dedicated subnets and Network Security Groups.
-- Central Log Analytics workspace.
-- Key Vault configured for Azure RBAC authorization, soft delete, and purge protection.
-- Consistent resource naming, tags, and configurable address spaces.
-- GitHub Actions checks for formatting, initialization, validation, and Checkov static analysis.
+- Key Vault with Azure RBAC authorization, soft delete, purge protection, and public network access disabled.
+- Key Vault private endpoint and private DNS zone linked to all three VNets.
+- Central Log Analytics Workspace.
+- Optional Azure Firewall Standard with spoke default routes. Disabled by default to avoid accidental cost.
+- Consistent tags and environment configuration.
+- GitHub Actions checks for Terraform formatting, initialization, validation, and Checkov scanning.
 
 ## Repository layout
 
@@ -58,18 +65,10 @@ flowchart TB
 ├── providers.tf
 ├── variables.tf
 ├── main.tf
-├── outputs.tf
-└── README.md
+└── outputs.tf
 ```
 
-## Prerequisites for deployment
-
-- Terraform (version declared in `versions.tf`).
-- Azure CLI authenticated to the target tenant and subscription.
-- An Azure subscription and permissions to create resource groups, VNets, peerings, Log Analytics workspaces, and Key Vault resources.
-- A remote Terraform backend with state locking for team or production use.
-
-## Validate locally (no Azure login required)
+## Validate without Azure credentials
 
 ```bash
 terraform fmt -recursive -check
@@ -77,9 +76,11 @@ terraform init -backend=false
 terraform validate
 ```
 
-The CI workflow performs these checks and a static security scan. It does not run `terraform plan` or `terraform apply` and does not need Azure credentials.
+CI does not run a plan or apply and does not require Azure secrets.
 
-## Deploy when an Azure subscription is available
+## Deploy to an Azure subscription
+
+Review the firewall setting and estimated costs first. The example uses local Terraform state for a simple sandbox only. Configure a remote backend with locking before collaboration or production.
 
 ```bash
 az login
@@ -89,25 +90,26 @@ terraform plan -var-file="environments/dev.tfvars" -out=tfplan
 terraform apply tfplan
 ```
 
-For an initial sandbox deployment, create a backend configuration or temporarily use local state. Do not use local state for shared or production deployments. Never commit state files, plan files, credentials, or real secret values.
+To enable centralized egress, set `enable_azure_firewall = true` in the selected tfvars file. Azure Firewall Standard and its public IP incur ongoing charges. The firewall policy has no broad allow rules by default; add and review required application/network rules before expecting outbound connectivity.
 
-## Important security notes
+## Security and operational notes
 
-- This is a **subscription-level landing-zone foundation**, not a complete enterprise Azure Landing Zone implementation. Management-group hierarchy, policy assignments, connectivity appliances, private DNS, private endpoints, and centralized identity governance are planned extensions.
-- VNet peering provides connectivity; it does not automatically provide centralized routing, firewall inspection, or transitive connectivity.
-- Network Security Groups use restrictive inbound rules. Review and adapt rules to your workload before deployment.
-- Key Vault is configured with RBAC authorization and purge protection. Network isolation and private endpoint/DNS integration are planned for a later milestone.
-- The example does not create secrets or store credentials.
-- Review all Terraform plans and security findings before applying changes.
+- Key Vault public network access is disabled. Only clients with private network connectivity and correct DNS resolution can reach its data plane.
+- Key Vault data access additionally requires appropriate Azure RBAC roles.
+- Hub-and-spoke peering is not transitive. Centralized inspection requires the optional firewall, forwarded-traffic support, and correct route design.
+- The firewall is disabled by default. Enabling it creates billable resources and routes all spoke default traffic to it.
+- The baseline does not include a VPN/ExpressRoute gateway, custom DNS resolver, Azure Policy assignments, diagnostic settings, or a full management-group hierarchy.
+- Never commit credentials, Terraform state, plan files, or secret values.
+- Review Terraform plans, Azure service availability, regional support, and cost before applying.
 
 ## Roadmap
 
-1. Subscription-scoped network, security, and monitoring foundation.
-2. Private endpoints, private DNS, and controlled egress.
-3. Azure Policy initiatives and management-group hierarchy.
-4. Remote state with Azure Storage and workload identity federation.
-5. Environment promotion and policy-as-code tests.
-6. Architecture diagrams, runbooks, and cost guidance.
+1. Subscription-scoped network, private access, and monitoring foundation.
+2. Optional Azure Firewall egress and route tables.
+3. Azure Policy and management-group governance.
+4. Diagnostic settings and operational dashboards.
+5. Remote state with Azure Storage and GitHub OIDC deployment.
+6. Automated policy tests and runbooks.
 
 ## License
 
