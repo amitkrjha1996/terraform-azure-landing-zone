@@ -30,3 +30,8 @@ output "azure_firewall_private_ip" {
   description = "Firewall private IP, or null when disabled."
   value       = module.networking.azure_firewall_private_ip
 }
+
+output "environment_tag_policy_assignment_id" {
+  description = "Resource ID of the Environment tag audit policy assignment."
+  value       = module.governance.policy_assignment_id
+}
