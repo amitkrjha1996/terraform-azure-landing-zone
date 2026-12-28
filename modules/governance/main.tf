@@ -21,7 +21,7 @@ resource "azurerm_policy_definition" "require_environment_tag" {
       effect = "audit"
     }
   })
-  metadata = jsonencode({
+  metadata     = jsonencode({
     category = "Tags"
     version  = "1.0.0"
   })
