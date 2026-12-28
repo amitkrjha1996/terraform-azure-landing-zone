@@ -31,7 +31,7 @@ jobs:
           terraform_version: 1.10.5
 
       - name: Terraform format
-        run: terraform fmt -recursive -check
+        run: terraform fmt -recursive -check -diff
 
       - name: Terraform init
         run: terraform init -backend=false -input=false
