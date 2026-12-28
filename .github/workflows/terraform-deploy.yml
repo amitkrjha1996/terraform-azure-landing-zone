@@ -1,0 +1,93 @@
+name: Terraform Azure Deployment (OIDC)
+
+on:
+  workflow_dispatch:
+    inputs:
+      operation:
+        description: "Choose a Terraform operation"
+        required: true
+        type: choice
+        options:
+          - plan
+          - apply
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: terraform-azure-landing-zone-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Terraform ${{ inputs.operation }}
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.operation == 'apply' && 'production' || 'plan' }}
+    env:
+      ARM_USE_OIDC: true
+      ARM_USE_AZUREAD: true
+      ARM_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
+      ARM_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
+      ARM_SUBSCRIPTION_ID: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+      TF_IN_AUTOMATION: true
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Verify deployment configuration
+        shell: bash
+        env:
+          STATE_RESOURCE_GROUP: ${{ vars.TF_STATE_RESOURCE_GROUP }}
+          STATE_STORAGE_ACCOUNT: ${{ vars.TF_STATE_STORAGE_ACCOUNT }}
+          STATE_CONTAINER: ${{ vars.TF_STATE_CONTAINER }}
+        run: |
+          set -euo pipefail
+          for name in ARM_CLIENT_ID ARM_TENANT_ID ARM_SUBSCRIPTION_ID STATE_RESOURCE_GROUP STATE_STORAGE_ACCOUNT STATE_CONTAINER; do
+            if [[ -z "${!name:-}" ]]; then
+              echo "::error::Required GitHub secret or variable is missing: $name"
+              exit 1
+            fi
+          done
+
+      - name: Azure login with OIDC
+        uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.10.5
+
+      - name: Terraform init with remote state
+        run: |
+          terraform init -input=false \
+            -backend-config="resource_group_name=${{ vars.TF_STATE_RESOURCE_GROUP }}" \
+            -backend-config="storage_account_name=${{ vars.TF_STATE_STORAGE_ACCOUNT }}" \
+            -backend-config="container_name=${{ vars.TF_STATE_CONTAINER }}" \
+            -backend-config="key=landing-zone/dev.tfstate" \
+            -backend-config="use_azuread_auth=true" \
+            -backend-config="use_oidc=true"
+
+      - name: Terraform format
+        run: terraform fmt -recursive -check -diff
+
+      - name: Terraform validate
+        run: terraform validate -no-color
+
+      - name: Terraform plan
+        if: inputs.operation == 'plan'
+        run: terraform plan -input=false -no-color -var-file="environments/dev.tfvars" -var="subscription_id=${ARM_SUBSCRIPTION_ID}"
+
+      - name: Terraform apply
+        if: inputs.operation == 'apply'
+        run: |
+          terraform plan -input=false -no-color -out=tfplan \
+            -var-file="environments/dev.tfvars" \
+            -var="subscription_id=${ARM_SUBSCRIPTION_ID}"
+          terraform apply -input=false -auto-approve tfplan
