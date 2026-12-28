@@ -31,7 +31,6 @@
 *Architecture reference diagram. This is a design illustration, not a screenshot of deployed Azure resources.*
 
 ```mermaid
-```mermaid
 flowchart TB
   GH[GitHub Actions<br/>fmt · validate · Checkov]
   OIDC[GitHub Actions OIDC]
@@ -64,7 +63,6 @@ flowchart TB
   GH --> OIDC
 ```
 
-```
 
 ## What this project demonstrates
 
@@ -94,7 +92,6 @@ flowchart TB
 ## Repository layout
 
 ```text
-```text
 .
 ├── .github/workflows/
 │   ├── terraform-ci.yml
@@ -115,7 +112,6 @@ flowchart TB
 └── outputs.tf
 ```
 
-```
 
 ## Validate without Azure credentials
 
