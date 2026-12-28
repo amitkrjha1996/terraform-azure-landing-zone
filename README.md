@@ -104,7 +104,7 @@ terraform apply \
 
 Record the output values. Keep the bootstrap state secure and back it up. Do not delete the state storage account while the landing-zone state is stored in it.
 
-The storage account enforces HTTPS, TLS 1.2, private container access, disabled shared-key authorization, blob versioning, and 14-day blob/container soft-delete retention. Its public endpoint is enabled so GitHub-hosted runners can reach it; access is authenticated through Microsoft Entra ID. For private-only storage networking, use a self-hosted runner with private connectivity and configure the storage firewall accordingly.
+The storage account enforces HTTPS, TLS 1.2, private container access, disabled shared-key authorization, geo-redundant replication, blob versioning, and 14-day blob/container soft-delete retention. Its public endpoint is enabled so GitHub-hosted runners can reach it; access is authenticated through Microsoft Entra ID. Checkov exceptions are documented in `.checkov.yaml` for the public endpoint/private-endpoint controls and unused Queue service logging. Customer-managed key encryption and Blob diagnostic logging are separately marked as deferred in the Terraform bootstrap. For private-only storage networking, use a self-hosted runner with private connectivity and configure the storage firewall accordingly.
 
 ### 2. Assign the GitHub deployment identity access
 
