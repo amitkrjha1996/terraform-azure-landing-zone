@@ -29,6 +29,13 @@ resource "azurerm_network_security_group" "hub" {
   tags                = var.tags
 }
 
+resource "azurerm_network_security_group" "private_endpoints" {
+  name                = "${var.name_prefix}-private-endpoints-nsg"
+  location            = var.location
+  resource_group_name = var.resource_group_name
+  tags                = var.tags
+}
+
 resource "azurerm_network_security_group" "dev" {
   name                = "${var.name_prefix}-dev-nsg"
   location            = var.location
@@ -55,7 +62,7 @@ resource "azurerm_subnet" "private_endpoints" {
   resource_group_name               = var.resource_group_name
   virtual_network_name              = azurerm_virtual_network.hub.name
   address_prefixes                  = [cidrsubnet(var.hub_address_space[0], 8, 2)]
-  private_endpoint_network_policies = "Disabled"
+  private_endpoint_network_policies = "NetworkSecurityGroupEnabled"
 }
 
 resource "azurerm_subnet" "dev_app" {
@@ -75,6 +82,11 @@ resource "azurerm_subnet" "prod_app" {
 resource "azurerm_subnet_network_security_group_association" "hub" {
   subnet_id                 = azurerm_subnet.hub_shared.id
   network_security_group_id = azurerm_network_security_group.hub.id
+}
+
+resource "azurerm_subnet_network_security_group_association" "private_endpoints" {
+  subnet_id                 = azurerm_subnet.private_endpoints.id
+  network_security_group_id = azurerm_network_security_group.private_endpoints.id
 }
 
 resource "azurerm_subnet_network_security_group_association" "dev" {
