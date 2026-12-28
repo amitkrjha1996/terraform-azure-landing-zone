@@ -43,10 +43,11 @@ flowchart TB
 - Hub, development, and production virtual networks.
 - Bidirectional hub-to-spoke VNet peering with forwarded traffic enabled for the optional inspection path.
 - Dedicated subnets and Network Security Groups.
-- Key Vault with Azure RBAC authorization, soft delete, purge protection, and public network access disabled.
+- Key Vault with Azure RBAC authorization, explicit deny network ACLs, soft delete, purge protection, and public network access disabled.
 - Key Vault private endpoint and private DNS zone linked to all three VNets.
 - Central Log Analytics Workspace.
 - Optional Azure Firewall Standard with spoke default routes. Disabled by default to avoid accidental cost.
+- Custom Azure Policy definition and resource-group assignment to audit resources missing the Environment tag.
 - Consistent tags and environment configuration.
 - GitHub Actions checks for Terraform formatting, initialization, validation, and Checkov scanning.
 
