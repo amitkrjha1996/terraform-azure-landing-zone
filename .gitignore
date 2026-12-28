@@ -8,6 +8,8 @@ crash.log
 crash.*.log
 *.tfvars.local
 *.auto.tfvars
+backend.hcl
+*.backend.hcl
 
 # Local overrides
 override.tf
