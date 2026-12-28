@@ -4,7 +4,7 @@ resource "azurerm_policy_definition" "require_environment_tag" {
   mode         = "Indexed"
   display_name = "Audit resources missing the Environment tag"
   description  = "Audits indexed resources in this landing zone when the Environment tag is missing."
-  policy_rule = <<POLICY
+  policy_rule  = <<POLICY
 {
   "if": {
     "allOf": [
