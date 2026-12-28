@@ -1,0 +1,8 @@
+# Copy to backend.hcl and replace the placeholders.
+# Do not commit backend.hcl. The file is ignored by .gitignore.
+resource_group_name  = "rg-tfstate-alz"
+storage_account_name = "<globally-unique-storage-account>"
+container_name       = "tfstate"
+key                  = "landing-zone/dev.tfstate"
+use_azuread_auth     = true
+use_oidc             = true
