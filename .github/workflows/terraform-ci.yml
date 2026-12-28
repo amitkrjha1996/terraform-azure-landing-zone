@@ -6,6 +6,7 @@ on:
       - "**/*.tf"
       - "**/*.tfvars"
       - ".github/workflows/terraform-ci.yml"
+      - ".checkov.yaml"
   push:
     branches: [main]
     paths:
