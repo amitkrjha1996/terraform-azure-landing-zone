@@ -27,3 +27,13 @@ output "key_vault_name" {
   description = "Key Vault name. No secret values are output."
   value       = module.security.key_vault_name
 }
+
+output "key_vault_private_endpoint_ip" {
+  description = "Private IP assigned to the Key Vault private endpoint."
+  value       = module.security.private_endpoint_ip
+}
+
+output "azure_firewall_private_ip" {
+  description = "Azure Firewall private IP. Null when firewall deployment is disabled."
+  value       = module.networking.azure_firewall_private_ip
+}
