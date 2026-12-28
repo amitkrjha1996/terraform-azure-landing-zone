@@ -26,6 +26,10 @@
 
 ## Architecture
 
+![Terraform Azure Landing Zone architecture](docs/architecture.svg)
+
+*Architecture reference diagram. This is a design illustration, not a screenshot of deployed Azure resources.*
+
 ```mermaid
 ```mermaid
 flowchart TB
