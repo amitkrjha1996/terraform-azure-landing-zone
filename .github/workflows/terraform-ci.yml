@@ -7,12 +7,14 @@ on:
       - "**/*.tfvars"
       - ".github/workflows/terraform-ci.yml"
       - ".checkov.yaml"
+      - ".checkov.yaml"
   push:
     branches: [main]
     paths:
       - "**/*.tf"
       - "**/*.tfvars"
       - ".github/workflows/terraform-ci.yml"
+      - ".checkov.yaml"
   workflow_dispatch:
 
 permissions:
