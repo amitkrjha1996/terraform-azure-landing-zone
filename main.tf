@@ -58,5 +58,4 @@ module "governance" {
   source = "./modules/governance"
 
   resource_group_id = azurerm_resource_group.landing_zone.id
-  environment       = var.environment
 }
